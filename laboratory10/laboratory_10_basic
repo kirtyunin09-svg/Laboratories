@@ -1,0 +1,35 @@
+#include <iostream>
+
+// Функция для установки максимума из двух чисел в первую переменную
+void setMax(int& a, int b) {
+    // Если второе число (b) больше первого (a), 
+    // то записываем значение b в переменную a (через ссылку)
+    if (b > a) {
+        a = b;
+    }
+    // Если a >= b, то ничего делать не нужно, 
+    // так как в 'a' уже хранится максимум
+}
+
+int main() {
+    int x = 10;
+    int y = 25;
+
+    std::cout << "Before function calling:  x = " << x << ", y = " << y << std::endl;
+
+    // Вызываем функцию. x передается по ссылке (может измениться), 
+    // y передается по значению (копируется).
+    setMax(x, y);
+
+    std::cout << "After setMax(x, y): x = " << x << ", y = " << y << std::endl;
+
+    // Проверим случай, когда первое число уже больше
+    int p = 50;
+    int q = 20;
+
+    std::cout << "\nBefore function calling:  p = " << p << ", q = " << q << std::endl;
+    setMax(p, q);
+    std::cout << "After setMax(p, q): p = " << p << ", q = " << q << std::endl;
+
+    return 0;
+}
