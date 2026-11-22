@@ -1,0 +1,66 @@
+#include <iostream>
+
+// Функция сжатия массива (удаления дубликатов)
+// arr - исходный массив
+// size - текущий размер (передается по значению)
+// newSize - ссылка, через которую функция вернет новый размер
+void compressArray(int arr[], int size, int& newSize) {
+    // Если массив пустой или состоит из одного элемента, 
+    // дубликатов нет, размер не меняется
+    if (size <= 1) {
+        newSize = size;
+        return;
+    }
+
+    // Индекс для записи уникальных элементов
+    int uniqueIndex = 0;
+
+    // Проходим по массиву, начиная со второго элемента
+    for (int i = 1; i < size; ++i) {
+        // Так как массив отсортирован, дубликаты идут подряд.
+        // Если текущий элемент не равен последнему записанному уникальному,
+        // значит, это новый уникальный элемент.
+        if (arr[i] != arr[uniqueIndex]) {
+            uniqueIndex++;          // Сдвигаем позицию для записи
+            arr[uniqueIndex] = arr[i]; // Записываем новый уникальный элемент
+        }
+    }
+
+    // Новый размер массива — это индекс последнего уникального элемента + 1
+    newSize = uniqueIndex + 1;
+}
+
+// Вспомогательная функция для вывода массива
+void printArray(const int arr[], int size) {
+    std::cout << "[";
+    for (int i = 0; i < size; ++i) {
+        std::cout << arr[i];
+        if (i < size - 1) std::cout << ", ";
+    }
+    std::cout << "]" << std::endl;
+}
+
+int main() {
+    // В задании сказано, что массив отсортирован
+    int data[] = { 1, 1, 2, 3, 3, 3, 4, 5, 5, 6, 6, 6, 7 };
+    int size = sizeof(data) / sizeof(data[0]);
+
+    std::cout << "Current array: ";
+    printArray(data, size);
+    std::cout << "Current array: " << size << std::endl;
+
+    int newSize = 0;
+
+    // Вызываем функцию, передавая newSize по ссылке
+    compressArray(data, size, newSize);
+
+    std::cout << "\nAfter compression:" << std::endl;
+    std::cout << "New array: ";
+    // Выводим только уникальные элементы (до newSize)
+    printArray(data, newSize);
+
+    // Выводим новый размер, который был возвращен через ссылку
+    std::cout << "New array: " << newSize << std::endl;
+
+    return 0;
+}
