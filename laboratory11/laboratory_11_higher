@@ -1,0 +1,36 @@
+#include <iostream>
+
+// 1. Создаем структуру Point
+struct Point {
+    int x;
+    int y;
+};
+
+// 2. Функция, изменяющая координаты через указатель
+void movePoint(Point* p, int newX, int newY) {
+    // Обязательная проверка на nullptr, чтобы избежать падения программы
+    if (p == nullptr) {
+        return;
+    }
+
+    // Способ 1: Классическое разыменование и точка
+    // Скобки обязательны, так как приоритет оператора "." выше, чем у "*"
+    (*p).x = newX;
+
+    // Способ 2: Оператор "стрелка" (->) — более удобный и распространенный
+    p->y = newY;
+}
+
+int main() {
+    // Создаем экземпляр структуры
+    Point myPoint = { 10, 20 };
+
+    std::cout << "Before change: x = " << myPoint.x << ", y = " << myPoint.y << "\n";
+
+    // Передаем адрес структуры в функцию
+    movePoint(&myPoint, 50, 99);
+
+    std::cout << "After change: x = " << myPoint.x << ", y = " << myPoint.y << "\n";
+
+    return 0;
+}
