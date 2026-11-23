@@ -1,0 +1,39 @@
+#include <iostream>
+#include <vector>
+#include <algorithm> // For std::rotate
+
+using namespace std;
+
+int main() {
+    int n;
+    cout << "Enter size of array: ";
+    cin >> n;
+
+    vector<int> arr(n);
+    cout << "Enter " << n << " elements:\n";
+    for (int i = 0; i < n; i++) {
+        cin >> arr[i];
+    }
+
+    int k;
+    cout << "Enter K (positions to shift right): ";
+    cin >> k;
+
+    if (n > 0) {
+        k = k % n; // Handle K > N
+
+        if (k > 0) {
+            // std::rotate(first, middle, last)
+            // To shift right by k, the new first element is at index (n - k)
+            rotate(arr.begin(), arr.begin() + (n - k), arr.end());
+        }
+    }
+
+    cout << "Shifted array: ";
+    for (int i = 0; i < n; i++) {
+        cout << arr[i] << " ";
+    }
+    cout << endl;
+
+    return 0;
+}
