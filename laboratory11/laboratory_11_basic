@@ -1,0 +1,25 @@
+#include <iostream>
+
+bool isEven(int* ptr) {
+    // Хорошей практикой является проверка на nullptr перед разыменованием
+    if (ptr == nullptr) {
+        return false; // или можно выбросить исключение
+    }
+
+    // Разыменовываем указатель (*ptr), чтобы получить значение, 
+    // и проверяем остаток от деления на 2
+    return (*ptr % 2 == 0);
+}
+
+int main() {
+    int a = 10;
+    int b = 7;
+
+    std::cout << "Is 10 even? " << (isEven(&a) ? "Yes" : "No") << std::endl;
+    std::cout << "Is 7 even? " << (isEven(&b) ? "Yes" : "No") << std::endl;
+
+    // Проверка с нулевым указателем
+    std::cout << "Is nullptr even? " << (isEven(nullptr) ? "Yes" : "No") << std::endl;
+
+    return 0;
+}
