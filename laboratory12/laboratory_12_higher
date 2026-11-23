@@ -1,66 +1,49 @@
+#define _CRT_SECURE_NO_WARNINGS // Отключает ошибки безопасности в Visual Studio
 #include <iostream>
-#include <iomanip> // Для форматированного вывода (setw)
+#include <iomanip> // Для setw
+#include <limits>  // Для очистки потока ввода
 
 using namespace std;
 
 // =========================================================================
-// 1. РЕАЛИЗАЦИЯ УПРОЩЁННОГО std::vector (ШАБЛОННЫЙ КЛАСС)
+// 1. РЕАЛИЗАЦИЯ УПРОЩЁННОГО std::vector
 // =========================================================================
 template <typename T>
 class MyVector {
 private:
-    T* data;           // Указатель на динамический массив
-    size_t m_size;     // Текущее количество элементов (size)
-    size_t m_capacity; // Выделенная память (capacity)
+    T* data;
+    size_t m_size;
+    size_t m_capacity;
 
-    // Приватный метод для перевыделения памяти
     void reallocate(size_t new_capacity) {
-        T* new_data = new T[new_capacity]; // Выделяем новую память
-        
-        // Копируем старые элементы в новую память
+        T* new_data = new T[new_capacity];
         for (size_t i = 0; i < m_size; ++i) {
             new_data[i] = data[i];
         }
-        
-        delete[] data;     // Освобождаем старую память
-        data = new_data;   // Перенаправляем указатель
+        delete[] data;
+        data = new_data;
         m_capacity = new_capacity;
     }
 
 public:
-    // Конструктор по умолчанию
     MyVector() : data(nullptr), m_size(0), m_capacity(0) {}
+    ~MyVector() { delete[] data; }
 
-    // Деструктор
-    ~MyVector() {
-        delete[] data;
-    }
-
-    // Добавление элемента в конец
     void push_back(const T& value) {
-        // Если массив заполнен, расширяем память
         if (m_size >= m_capacity) {
-            size_t new_cap = (m_capacity == 0) ? 1 : m_capacity * 2; // Удваиваем
+            size_t new_cap = (m_capacity == 0) ? 1 : m_capacity * 2;
             reallocate(new_cap);
         }
         data[m_size] = value;
         m_size++;
     }
 
-    // Оператор доступа по индексу
-    T& operator[](size_t index) {
-        return data[index];
-    }
+    T& operator[](size_t index) { return data[index]; }
+    const T& operator[](size_t index) const { return data[index]; }
 
-    const T& operator[](size_t index) const {
-        return data[index];
-    }
-
-    // Геттеры
     size_t size() const { return m_size; }
     size_t capacity() const { return m_capacity; }
 
-    // Вывод массива в консоль
     void print() const {
         for (size_t i = 0; i < m_size; ++i) {
             cout << data[i] << " ";
@@ -70,53 +53,38 @@ public:
 };
 
 // =========================================================================
-// 2. ДИНАМИЧЕСКИЙ ДВУМЕРНЫЙ МАССИВ С ПЕРЕВЫДЕЛЕНИЕМ ПАМЯТИ
+// 2. ДИНАМИЧЕСКИЙ ДВУМЕРНЫЙ МАССИВ
 // =========================================================================
 class Dynamic2DArray {
 private:
-    int* data;      // Одномерный массив, хранящий данные 2D матрицы построчно
+    int* data;
     int rows;
     int cols;
 
 public:
-    // Конструктор
     Dynamic2DArray(int r, int c) : rows(r), cols(c) {
-        data = new int[rows * cols](); // () инициализирует нулями
+        data = new int[rows * cols]();
     }
+    ~Dynamic2DArray() { delete[] data; }
 
-    // Деструктор
-    ~Dynamic2DArray() {
-        delete[] data;
-    }
+    int& at(int r, int c) { return data[r * cols + c]; }
 
-    // Доступ к элементу (строка, столбец)
-    int& at(int r, int c) {
-        return data[r * cols + c];
-    }
-
-    // Метод перевыделения памяти при изменении количества строк
     void reallocateRows(int new_rows) {
-        if (new_rows <= rows) return; // В данном примере поддерживаем только расширение
-
-        // 1. Выделяем новую память
+        if (new_rows <= rows) return;
         int* new_data = new int[new_rows * cols]();
 
-        // 2. Копируем старые данные
         for (int r = 0; r < rows; ++r) {
             for (int c = 0; c < cols; ++c) {
                 new_data[r * cols + c] = data[r * cols + c];
             }
         }
-
-        // 3. Удаляем старую память и обновляем указатель
         delete[] data;
         data = new_data;
         rows = new_rows;
     }
 
-    // Вывод матрицы на экран
     void print() const {
-        cout << "Размер матрицы: " << rows << "x" << cols << "\n";
+        cout << "Matrix size: " << rows << "x" << cols << "\n";
         for (int r = 0; r < rows; ++r) {
             for (int c = 0; c < cols; ++c) {
                 cout << setw(4) << data[r * cols + c] << " ";
@@ -127,72 +95,66 @@ public:
 };
 
 // =========================================================================
-// 3. ОСНОВНАЯ ФУНКЦИЯ (MAIN) - ДЕМОНСТРАЦИЯ ВСЕХ ЗАДАЧ
+// ОСНОВНАЯ ФУНКЦИЯ
 // =========================================================================
 int main() {
-    setlocale(LC_ALL, "Russian"); // Для корректного отображения кириллицы
-
-    // ---------------------------------------------------------------------
-    // ЗАДАЧИ 1 и 2: 1D массив (Сумма на нечетных позициях + Сдвиг вправо)
-    // ---------------------------------------------------------------------
-    cout << "=== ЗАДАЧА 1 и 2: Одномерный массив ===\n";
+    // --- ЗАДАЧА 1 и 2: 1D массив ---
+    cout << "=== TASK 1 & 2: 1D Array ===\n";
     
     MyVector<int> vec;
-    // Заполняем массив тестовыми данными
     int initial_data[] = {10, 20, 30, 40, 50, 60};
     for (int x : initial_data) {
         vec.push_back(x);
     }
 
-    cout << "Исходный массив: ";
+    cout << "Original array: ";
     vec.print();
     cout << "(Size: " << vec.size() << ", Capacity: " << vec.capacity() << ")\n\n";
 
-    // 1. Сумма элементов на нечётных позициях
-    // Позиции 1, 3, 5 (в C++ это индексы 0, 2, 4)
+    // 1. Сумма элементов на нечетных позициях (индексы 0, 2, 4)
     int sum_odd_positions = 0;
     for (size_t i = 0; i < vec.size(); i += 2) {
         sum_odd_positions += vec[i];
     }
-    cout << "Сумма элементов на нечётных позициях (1, 3, 5...): " << sum_odd_positions << "\n\n";
+    cout << "Sum at odd positions (1, 3, 5...): " << sum_odd_positions << "\n\n";
 
-    // 2. Циклический сдвиг вправо на K позиций
+    // 2. Циклический сдвиг вправо
     int K;
-    cout << "Введите K для циклического сдвига вправо: ";
-    cin >> K;
+    cout << "Enter K for right shift: ";
+    // Защита от ввода букв вместо цифр
+    while (!(cin >> K)) {
+        cin.clear(); 
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cout << "Error! Please enter a number: ";
+    }
 
     int n = vec.size();
     if (n > 0) {
-        K = K % n; // Оптимизация: если K > n, сдвиг эквивалентен K % n
+        K = K % n; 
         if (K > 0) {
             MyVector<int> shifted;
-            
-            // Сначала переносим "хвост" (последние K элементов)
+            // Копируем последние K элементов
             for (int i = n - K; i < n; ++i) {
                 shifted.push_back(vec[i]);
             }
-            // Затем переносим "начало" (первые n - K элементов)
+            // Копируем первые n-K элементов
             for (int i = 0; i < n - K; ++i) {
                 shifted.push_back(vec[i]);
             }
-            
-            vec = shifted; // Заменяем исходный массив
+            // Перезаписываем старый массив новым
+            for (int i = 0; i < n; ++i) {
+                vec[i] = shifted[i];
+            }
         }
     }
-
-    cout << "Массив после сдвига вправо на " << K << ": ";
+    cout << "Array after right shift by " << K << ": ";
     vec.print();
     cout << "\n";
 
-    // ---------------------------------------------------------------------
-    // ЗАДАЧА 3: Динамический 2D массив с перевыделением памяти
-    // ---------------------------------------------------------------------
-    cout << "=== ЗАДАЧА 3: Динамический двумерный массив ===\n";
+    // --- ЗАДАЧА 3: 2D массив ---
+    cout << "=== TASK 3: Dynamic 2D Array ===\n";
     
-    // Создаем матрицу 2x3
     Dynamic2DArray matrix(2, 3);
-    
-    // Заполняем её значениями
     int val = 1;
     for (int r = 0; r < 2; ++r) {
         for (int c = 0; c < 3; ++c) {
@@ -200,15 +162,19 @@ int main() {
         }
     }
 
-    cout << "Исходная матрица:\n";
+    cout << "Original matrix:\n";
     matrix.print();
 
-    // Демонстрация перевыделения памяти при расширении строк
-    cout << "\nВыполняем перевыделение памяти (расширяем до 4 строк)...\n";
+    cout << "\nReallocating memory (expanding to 4 rows)...\n";
     matrix.reallocateRows(4);
 
-    cout << "Матрица после перевыделения:\n";
+    cout << "Matrix after reallocation:\n";
     matrix.print();
+
+    // Ожидание нажатия клавиши перед закрытием консоли
+    cout << "\nPress Enter to exit...";
+    cin.ignore(); // Очищаем буфер от предыдущего ввода
+    cin.get();    // Ждем нажатия Enter
 
     return 0;
 }
