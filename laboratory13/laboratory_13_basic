@@ -1,0 +1,63 @@
+#include <iostream>
+#include <iomanip> // Для форматированного вывода (setw, setfill)
+
+class Clock {
+public:
+    // Открытые поля, как указано в задании
+    int hours;
+    int minutes;
+    int seconds;
+
+    // Метод для установки времени
+    void set(int h, int m, int s) {
+        // Простая проверка на корректность ввода (опционально)
+        if (h >= 0 && h < 24) hours = h; else hours = 0;
+        if (m >= 0 && m < 60) minutes = m; else minutes = 0;
+        if (s >= 0 && s < 60) seconds = s; else seconds = 0;
+    }
+
+    // Метод для вывода времени на экран
+    void print() {
+        // Форматируем вывод: 2 знака для каждого значения, разделитель ":"
+        std::cout << std::setfill('0') << std::setw(2) << hours << ":"
+            << std::setfill('0') << std::setw(2) << minutes << ":"
+            << std::setfill('0') << std::setw(2) << seconds << std::endl;
+    }
+
+    // Метод для добавления одной секунды (тик)
+    void tick() {
+        seconds++;
+        if (seconds >= 60) {
+            seconds = 0;
+            minutes++;
+            if (minutes >= 60) {
+                minutes = 0;
+                hours++;
+                if (hours >= 24) {
+                    hours = 0;
+                }
+            }
+        }
+    }
+};
+
+// Пример использования
+int main() {
+    Clock myClock;
+
+    // Устанавливаем время
+    myClock.set(23, 59, 58);
+
+    // Выводим текущее время
+    std::cout << "Current time: ";
+    myClock.print();
+
+    // Делаем два тика (должен произойти переход через сутки)
+    myClock.tick(); // 23:59:59
+    myClock.tick(); // 00:00:00
+
+    std::cout << "After 2 ticks: ";
+    myClock.print();
+
+    return 0;
+}
