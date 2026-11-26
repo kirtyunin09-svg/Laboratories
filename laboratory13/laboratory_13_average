@@ -1,0 +1,133 @@
+#include <iostream>
+
+class Queue {
+private:
+    // Закрытые поля, как указано в задании
+    int* arr;       // Указатель на массив
+    int front;      // Индекс первого элемента
+    int rear;       // Индекс последнего элемента (или следующего свободного места)
+    int capacity;   // Максимальный размер очереди
+
+public:
+    // Конструктор: выделяем память под массив
+    Queue(int size) {
+        capacity = size;
+        arr = new int[capacity];
+        front = -1;
+        rear = -1;
+    }
+
+    // Деструктор: освобождаем память
+    ~Queue() {
+        delete[] arr;
+    }
+
+    // --- Геттеры и Сеттеры (для закрытых полей) ---
+    int getCapacity() const { return capacity; }
+
+    // Сеттер для capacity (при изменении размера нужно пересоздавать массив, 
+    // но для простоты в рамках этого задания мы просто меняем значение)
+    void setCapacity(int newCapacity) {
+        if (newCapacity > 0) {
+            capacity = newCapacity;
+        }
+    }
+
+    // --- Основные методы (логика) ---
+
+    // Проверка на пустоту
+    bool isEmpty() const {
+        return (front == -1 && rear == -1);
+    }
+
+    // Проверка на заполненность
+    bool isFull() const {
+        return ((rear + 1) % capacity == front);
+    }
+
+    // Добавление элемента в очередь (push)
+    void push(int value) {
+        if (isFull()) {
+            std::cout << "Error: The queue is overflown! Unable to add " << value << std::endl;
+            return;
+        }
+
+        // Если очередь пуста, устанавливаем оба указателя на 0
+        if (isEmpty()) {
+            front = 0;
+            rear = 0;
+        }
+        else {
+            // Циклический сдвиг: если rear дошел до конца массива, возвращаемся в начало
+            rear = (rear + 1) % capacity;
+        }
+
+        arr[rear] = value;
+    }
+
+    // Удаление элемента из очереди (pop)
+    int pop() {
+        if (isEmpty()) {
+            std::cout << "Error: The queue is empty! Unable to take an element." << std::endl;
+            return -1; // Возвращаем -1 как индикатор ошибки
+        }
+
+        int value = arr[front]; // Запоминаем значение
+
+        // Если в очереди остался один элемент, сбрасываем индексы
+        if (front == rear) {
+            front = -1;
+            rear = -1;
+        }
+        else {
+            // Циклический сдвиг указателя на начало
+            front = (front + 1) % capacity;
+        }
+
+        return value;
+    }
+
+    // Вывод очереди на экран
+    void print() const {
+        if (isEmpty()) {
+            std::cout << "The queue is empty." << std::endl;
+            return;
+        }
+
+        std::cout << "Elements of queue: ";
+        int current = front;
+        while (true) {
+            std::cout << arr[current] << " ";
+            if (current == rear) break;
+            current = (current + 1) % capacity; // Циклический переход
+        }
+        std::cout << std::endl;
+    }
+};
+
+// Пример использования
+int main() {
+    Queue q(5); // Создаем очередь на 5 элементов
+
+    q.push(10);
+    q.push(20);
+    q.push(30);
+    q.push(40);
+    q.push(50);
+
+    q.print(); // 10 20 30 40 50
+
+    q.push(60); // Должна сработать ошибка (очередь полна)
+
+    std::cout << "Taken: " << q.pop() << std::endl; // 10
+    std::cout << "Taken: " << q.pop() << std::endl; // 20
+
+    q.print(); // 30 40 50
+
+    // Добавляем новые элементы, чтобы проверить цикличность
+    q.push(60);
+    q.push(70); // Займет место, освободившееся после 10 и 20
+    q.print();  // 30 40 50 60 70
+
+    return 0;
+}
