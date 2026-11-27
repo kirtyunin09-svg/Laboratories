@@ -1,0 +1,84 @@
+#include <iostream>
+#include <iomanip> // Для форматированного вывода (setw, setfill)
+
+class Clock {
+public:
+    // Открытые поля, как указано в задании
+    int hours;
+    int minutes;
+    int seconds;
+
+    // Конструктор по умолчанию — устанавливает время 00:00:00
+    Clock() : hours(0), minutes(0), seconds(0) {
+        std::cout << "Clock created (default): 00:00:00" << std::endl;
+    }
+
+    // Конструктор с параметрами
+    Clock(int h, int m, int s) : hours(0), minutes(0), seconds(0) {
+        set(h, m, s);
+        std::cout << "Clock created with parameters" << std::endl;
+    }
+
+    // Конструктор копирования
+    Clock(const Clock& other)
+        : hours(other.hours), minutes(other.minutes), seconds(other.seconds) {
+        std::cout << "Clock copied" << std::endl;
+    }
+
+    // Деструктор
+    ~Clock() {
+        std::cout << "Clock destroyed: ";
+        print();
+    }
+
+    // Метод для установки времени
+    void set(int h, int m, int s) {
+        if (h >= 0 && h < 24) hours = h; else hours = 0;
+        if (m >= 0 && m < 60) minutes = m; else minutes = 0;
+        if (s >= 0 && s < 60) seconds = s; else seconds = 0;
+    }
+
+    // Метод для вывода времени на экран
+    void print() const {
+        std::cout << std::setfill('0') << std::setw(2) << hours << ":"
+            << std::setw(2) << minutes << ":"
+            << std::setw(2) << seconds
+            << std::setfill(' ') << std::endl;
+    }
+
+    // Метод для добавления одной секунды (тик)
+    void tick() {
+        if (++seconds == 60) {
+            seconds = 0;
+            if (++minutes == 60) {
+                minutes = 0;
+                if (++hours == 24) {
+                    hours = 0;
+                }
+            }
+        }
+    }
+};
+
+// Пример использования
+int main() {
+    std::cout << "--- Creating clocks ---" << std::endl;
+
+    Clock defaultClock;              // конструктор по умолчанию
+    Clock myClock(23, 59, 58);       // конструктор с параметрами
+    Clock copyClock(myClock);        // конструктор копирования
+
+    std::cout << "\n--- Printing ---" << std::endl;
+    std::cout << "Default:  "; defaultClock.print();
+    std::cout << "MyClock:  "; myClock.print();
+    std::cout << "Copy:     "; copyClock.print();
+
+    std::cout << "\n--- Ticking myClock twice ---" << std::endl;
+    myClock.tick(); // 23:59:59
+    myClock.tick(); // 00:00:00
+    std::cout << "After 2 ticks: ";
+    myClock.print();
+
+    std::cout << "\n--- End of main (destructors run in reverse order) ---" << std::endl;
+    return 0;
+}
