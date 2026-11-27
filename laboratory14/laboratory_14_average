@@ -1,0 +1,72 @@
+#include <iostream>
+
+class Complex {
+private:
+    double re;  // действительная часть
+    double im;  // мнимая часть
+
+public:
+    // Конструктор по умолчанию
+    Complex() : re(0.0), im(0.0) {
+        std::cout << "Complex(): created 0+0i" << std::endl;
+    }
+
+    // Конструктор с параметрами
+    Complex(double r, double i) : re(r), im(i) {
+        std::cout << "Complex(double, double): created "
+            << re << "+" << im << "i" << std::endl;
+    }
+
+    // Конструктор копирования
+    Complex(const Complex& other) : re(other.re), im(other.im) {
+        std::cout << "Complex(const Complex&): copied "
+            << re << "+" << im << "i" << std::endl;
+    }
+
+    // Деструктор
+    ~Complex() {
+        std::cout << "~Complex(): destroyed "
+            << re << "+" << im << "i" << std::endl;
+    }
+
+    // Геттеры
+    double getRe() const { return re; }
+    double getIm() const { return im; }
+
+    // Вывод
+    void print() const {
+        std::cout << re;
+        if (im >= 0) std::cout << "+";
+        std::cout << im << "i" << std::endl;
+    }
+};
+
+// Функция, принимающая Complex ПО ЗНАЧЕНИЮ — здесь сработает копирование
+void printByValue(Complex c) {
+    std::cout << "  Inside printByValue: ";
+    c.print();
+}
+
+int main() {
+    std::cout << "--- 1. Creating an object ---" << std::endl;
+    Complex a(3.0, 4.0);
+
+    std::cout << "\n--- 2. Explicit call to the copy constructor ---" << std::endl;
+    Complex b(a);              // прямая инициализация копией
+    Complex c = a;             // copy-initialization — тоже конструктор копирования
+
+    std::cout << "\n--- 3. Copying when passing by value to a function ---" << std::endl;
+    printByValue(a);
+
+    std::cout << "\n--- 4. Copying upon return from a function ---" << std::endl;
+    Complex d = a;             // (RVO/NRVO может убрать копию, но логически это копия)
+
+    std::cout << "\n--- Results ---" << std::endl;
+    std::cout << "a = "; a.print();
+    std::cout << "b = "; b.print();
+    std::cout << "c = "; c.print();
+    std::cout << "d = "; d.print();
+
+    std::cout << "\n--- End of main, destructors ---" << std::endl;
+    return 0;
+}
