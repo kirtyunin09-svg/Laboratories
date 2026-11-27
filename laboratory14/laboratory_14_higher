@@ -1,0 +1,154 @@
+#include <iostream>
+#include <string>
+#include <cstring> // для memcpy и memset
+#include <stdexcept>
+
+class BitSet {
+private:
+    unsigned char* data; // Динамический массив байтов
+    size_t num_bits;     // Количество бит
+
+    // Вспомогательный метод для вычисления количества байт
+    size_t getBytesCount(size_t bits) const {
+        return (bits + 7) / 8;
+    }
+
+public:
+    // Конструктор по умолчанию
+    BitSet() : data(nullptr), num_bits(0) {}
+
+    // Конструктор с заданным размером (все биты сброшены в 0)
+    explicit BitSet(size_t size) : num_bits(size) {
+        size_t bytes = getBytesCount(size);
+        data = new unsigned char[bytes];
+        // Инициализация нулями
+        std::memset(data, 0, bytes);
+    }
+
+    // Конструктор копирования (Глубокое копирование)
+    BitSet(const BitSet& other) : num_bits(other.num_bits) {
+        size_t bytes = getBytesCount(num_bits);
+        if (bytes > 0) {
+            data = new unsigned char[bytes];
+            std::memcpy(data, other.data, bytes);
+        }
+        else {
+            data = nullptr;
+        }
+        std::cout << "[Copy Constructor] Deep copy performed." << std::endl;
+    }
+
+    // Оператор присваивания (Глубокое копирование)
+    BitSet& operator=(const BitSet& other) {
+        if (this != &other) {
+            // Освобождаем старую память
+            delete[] data;
+
+            // Копируем данные
+            num_bits = other.num_bits;
+            size_t bytes = getBytesCount(num_bits);
+            if (bytes > 0) {
+                data = new unsigned char[bytes];
+                std::memcpy(data, other.data, bytes);
+            }
+            else {
+                data = nullptr;
+            }
+            std::cout << "[Assignment Operator] Deep copy performed." << std::endl;
+        }
+        return *this;
+    }
+
+    // Деструктор
+    ~BitSet() {
+        delete[] data;
+    }
+
+    // Установить бит в 1
+    void set(size_t index) {
+        if (index >= num_bits) throw std::out_of_range("Index out of range");
+        data[index / 8] |= (1 << (index % 8));
+    }
+
+    // Сбросить бит в 0
+    void reset(size_t index) {
+        if (index >= num_bits) throw std::out_of_range("Index out of range");
+        data[index / 8] &= ~(1 << (index % 8));
+    }
+
+    // Проверить состояние бита (возвращает true, если 1)
+    bool test(size_t index) const {
+        if (index >= num_bits) throw std::out_of_range("Index out of range");
+        return (data[index / 8] & (1 << (index % 8))) != 0;
+    }
+
+    // Подсчитать количество установленных битов
+    size_t count() const {
+        size_t total = 0;
+        size_t bytes = getBytesCount(num_bits);
+        for (size_t i = 0; i < bytes; ++i) {
+            unsigned char byte = data[i];
+            // Подсчет битов (алгоритм Кернигана)
+            while (byte) {
+                byte &= (byte - 1);
+                total++;
+            }
+        }
+        return total;
+    }
+
+    // Преобразование в строку (например, "10101")
+    std::string to_string() const {
+        std::string result;
+        result.reserve(num_bits);
+        // Идем с конца или начала? Обычно выводят от старшего бита к младшему, 
+        // но для наглядности выведем индекс 0 первым (слева).
+        for (size_t i = 0; i < num_bits; ++i) {
+            result += test(i) ? '1' : '0';
+        }
+        return result;
+    }
+
+    // Геттер для размера
+    size_t size() const { return num_bits; }
+};
+
+int main() {
+    try {
+        std::cout << "--- Test 1: Basic Operations ---" << std::endl;
+        BitSet bs1(10); // 10 бит
+        bs1.set(1);
+        bs1.set(3);
+        bs1.set(8);
+
+        std::cout << "BitSet 1: " << bs1.to_string() << std::endl;
+        std::cout << "Count of set bits: " << bs1.count() << std::endl;
+        std::cout << "Test bit 3: " << (bs1.test(3) ? "true" : "false") << std::endl;
+        std::cout << "Test bit 2: " << (bs1.test(2) ? "true" : "false") << std::endl;
+
+        std::cout << "\n--- Test 2: Deep Copy Demonstration ---" << std::endl;
+
+        // Создаем копию
+        BitSet bs2 = bs1; // Вызов конструктора копирования
+        std::cout << "BitSet 2 (copy): " << bs2.to_string() << std::endl;
+
+        // Меняем оригинал
+        bs1.reset(1);
+        bs1.set(5);
+
+        std::cout << "After modifying original:" << std::endl;
+        std::cout << "BitSet 1: " << bs1.to_string() << " (changed)" << std::endl;
+        std::cout << "BitSet 2: " << bs2.to_string() << " (should remain same as before)" << std::endl;
+
+        std::cout << "\n--- Test 3: Assignment Operator ---" << std::endl;
+        BitSet bs3(5);
+        bs3 = bs1; // Вызов оператора присваивания
+        std::cout << "BitSet 3 (assigned): " << bs3.to_string() << std::endl;
+
+    }
+    catch (const std::exception& e) {
+        std::cerr << "Error: " << e.what() << std::endl;
+    }
+
+    return 0;
+}
