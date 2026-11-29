@@ -1,0 +1,543 @@
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <vector>
+#include <string>
+#include <iomanip>
+#include <algorithm>
+#include <limits>
+#include <ctime>
+#include <cstdlib>
+
+using namespace std;
+
+// ================== МОДЕЛИ ==================
+
+struct Module {
+    string name;
+    string description;
+    int orderNumber = 0;
+};
+
+class Teacher {
+public:
+    int id = 0;
+    string fullName;
+    string specialization;
+    vector<int> courseIds;
+
+    Teacher() = default;
+    Teacher(int id_, const string& fio, const string& spec)
+        : id(id_), fullName(fio), specialization(spec) {
+    }
+};
+
+class Student {
+public:
+    int id = 0;
+    string fullName;
+    string phone;
+    string email;
+    vector<int> courseIds;
+
+    Student() = default;
+    Student(int id_, const string& fio, const string& ph, const string& em)
+        : id(id_), fullName(fio), phone(ph), email(em) {
+    }
+};
+
+class Course {
+public:
+    int id = 0;
+    string title;
+    string description;
+    int durationHours = 0;
+    double price = 0.0;
+    int teacherId = -1;
+    vector<Module> modules;
+
+    Course() = default;
+    Course(int id_, const string& t, const string& d, int dur, double p, int tid)
+        : id(id_), title(t), description(d), durationHours(dur), price(p), teacherId(tid) {
+    }
+};
+
+class Enrollment {
+public:
+    int id = 0;
+    int studentId = 0;
+    int courseId = 0;
+    string enrollmentDate;
+    double grade = -1.0;       // -1 = нет оценки
+    string status = "active";  // active / completed / cancelled
+    int completedModules = 0;
+
+    Enrollment() = default;
+    Enrollment(int id_, int sid, int cid, const string& date)
+        : id(id_), studentId(sid), courseId(cid), enrollmentDate(date) {
+    }
+};
+
+// ================== МЕНЕДЖЕР ==================
+
+class CourseManager {
+private:
+    vector<Course> courses;
+    vector<Student> students;
+    vector<Teacher> teachers;
+    vector<Enrollment> enrollments;
+
+    int nextCourseId = 1;
+    int nextStudentId = 1;
+    int nextTeacherId = 1;
+    int nextEnrollmentId = 1;
+
+    Course* findCourse(int id) {
+        for (auto& c : courses) if (c.id == id) return &c;
+        return nullptr;
+    }
+    Student* findStudent(int id) {
+        for (auto& s : students) if (s.id == id) return &s;
+        return nullptr;
+    }
+    Teacher* findTeacher(int id) {
+        for (auto& t : teachers) if (t.id == id) return &t;
+        return nullptr;
+    }
+    Enrollment* findEnrollment(int sid, int cid) {
+        for (auto& e : enrollments)
+            if (e.studentId == sid && e.courseId == cid) return &e;
+        return nullptr;
+    }
+
+    string currentDate() {
+        time_t now = time(nullptr);
+        tm* lt = localtime(&now);
+        char buf[32];
+        strftime(buf, sizeof(buf), "%Y-%m-%d", lt);
+        return string(buf);
+    }
+
+    int readInt(const string& prompt) {
+        int v;
+        while (true) {
+            cout << prompt;
+            if (cin >> v) {
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                return v;
+            }
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Ошибка ввода. Повторите.\n";
+        }
+    }
+
+    double readDouble(const string& prompt) {
+        double v;
+        while (true) {
+            cout << prompt;
+            if (cin >> v) {
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                return v;
+            }
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Ошибка ввода. Повторите.\n";
+        }
+    }
+
+    string readLine(const string& prompt) {
+        string s;
+        cout << prompt;
+        getline(cin, s);
+        return s;
+    }
+
+public:
+    // ---------- 1. Добавление курса ----------
+    void addCourse() {
+        string title = readLine("Название курса: ");
+        string desc = readLine("Описание: ");
+        int dur = readInt("Длительность (часы): ");
+        double price = readDouble("Цена: ");
+
+        cout << "Доступные преподаватели:\n";
+        for (auto& t : teachers)
+            cout << "  ID=" << t.id << " | " << t.fullName << " (" << t.specialization << ")\n";
+        if (teachers.empty()) {
+            cout << "  (нет преподавателей — сначала добавьте)\n";
+        }
+        int tid = readInt("ID преподавателя (0 — без преподавателя): ");
+        if (tid == 0) {
+            tid = -1;
+        }
+        else if (!findTeacher(tid)) {
+            cout << "Преподаватель не найден. Курс не добавлен.\n";
+            return;
+        }
+
+        Course c(nextCourseId++, title, desc, dur, price, tid);
+        courses.push_back(c);
+
+        if (tid != -1) {
+            Teacher* t = findTeacher(tid);
+            if (t) t->courseIds.push_back(c.id);
+        }
+        cout << "Курс добавлен (ID=" << c.id << ").\n";
+    }
+
+    // ---------- 2. Добавление студента ----------
+    void addStudent() {
+        string fio = readLine("ФИО: ");
+        string phone = readLine("Телефон: ");
+        string email = readLine("Email: ");
+        Student s(nextStudentId++, fio, phone, email);
+        students.push_back(s);
+        cout << "Студент добавлен (ID=" << s.id << ").\n";
+    }
+
+    // ---------- 3. Добавление преподавателя ----------
+    void addTeacher() {
+        string fio = readLine("ФИО преподавателя: ");
+        string spec = readLine("Специализация: ");
+        Teacher t(nextTeacherId++, fio, spec);
+        teachers.push_back(t);
+        cout << "Преподаватель добавлен (ID=" << t.id << ").\n";
+    }
+
+    // ---------- 4. Запись студента на курс ----------
+    void enrollStudent() {
+        int sid = readInt("ID студента: ");
+        int cid = readInt("ID курса: ");
+        Student* s = findStudent(sid);
+        Course* c = findCourse(cid);
+        if (!s) { cout << "Студент не найден.\n"; return; }
+        if (!c) { cout << "Курс не найден.\n"; return; }
+        if (findEnrollment(sid, cid)) { cout << "Студент уже записан на этот курс.\n"; return; }
+
+        Enrollment e(nextEnrollmentId++, sid, cid, currentDate());
+        enrollments.push_back(e);
+        s->courseIds.push_back(cid);
+        cout << "Студент записан на курс. Запись ID=" << e.id << ".\n";
+    }
+
+    // ---------- 5. Просмотр курсов с фильтрацией ----------
+    void listCourses() {
+        cout << "\nФильтр: 1 — без фильтра, 2 — по цене до, 3 — по названию\n";
+        int mode = readInt("Выбор: ");
+        double maxPrice = 0;
+        string substr;
+        if (mode == 2) maxPrice = readDouble("Максимальная цена: ");
+        if (mode == 3) substr = readLine("Подстрока названия: ");
+
+        cout << "\n" << string(90, '-') << "\n";
+        cout << left << setw(4) << "ID" << setw(28) << "Название"
+            << setw(10) << "Часы" << setw(10) << "Цена" << "Преподаватель\n";
+        cout << string(90, '-') << "\n";
+        int shown = 0;
+        for (auto& c : courses) {
+            if (mode == 2 && c.price > maxPrice) continue;
+            if (mode == 3) {
+                string lc = c.title;
+                transform(lc.begin(), lc.end(), lc.begin(), ::tolower);
+                string ls = substr;
+                transform(ls.begin(), ls.end(), ls.begin(), ::tolower);
+                if (lc.find(ls) == string::npos) continue;
+            }
+            string tname = "(нет)";
+            if (c.teacherId != -1) {
+                Teacher* t = findTeacher(c.teacherId);
+                if (t) tname = t->fullName;
+            }
+            cout << left << setw(4) << c.id << setw(28) << c.title
+                << setw(10) << c.durationHours << setw(10) << fixed << setprecision(2) << c.price
+                << tname << "\n";
+            ++shown;
+        }
+        if (shown == 0) cout << "Ничего не найдено.\n";
+        cout << string(90, '-') << "\n";
+    }
+
+    // ---------- 6. Просмотр записей студента ----------
+    void studentEnrollments() {
+        int sid = readInt("ID студента: ");
+        Student* s = findStudent(sid);
+        if (!s) { cout << "Студент не найден.\n"; return; }
+
+        cout << "\nЗаписи студента " << s->fullName << ":\n";
+        cout << string(90, '-') << "\n";
+        cout << left << setw(6) << "Курс" << setw(28) << "Название"
+            << setw(12) << "Дата" << setw(8) << "Оценка" << "Статус / прогресс\n";
+        cout << string(90, '-') << "\n";
+        bool any = false;
+        for (auto& e : enrollments) {
+            if (e.studentId != sid) continue;
+            any = true;
+            Course* c = findCourse(e.courseId);
+            string grade = (e.grade < 0) ? "—" : to_string((int)e.grade);
+            int totalModules = c ? (int)c->modules.size() : 0;
+            string prog = to_string(e.completedModules) + "/" + to_string(totalModules) + " модулей";
+            cout << left << setw(6) << e.courseId << setw(28) << (c ? c->title : "?")
+                << setw(12) << e.enrollmentDate << setw(8) << grade
+                << e.status << " / " << prog << "\n";
+        }
+        if (!any) cout << "Записей нет.\n";
+        cout << string(90, '-') << "\n";
+    }
+
+    // ---------- 7. Выставление оценки ----------
+    void setGrade() {
+        int sid = readInt("ID студента: ");
+        int cid = readInt("ID курса: ");
+        Enrollment* e = findEnrollment(sid, cid);
+        if (!e) { cout << "Запись не найдена.\n"; return; }
+        double g = readDouble("Оценка (0–100): ");
+        if (g < 0 || g > 100) { cout << "Некорректная оценка.\n"; return; }
+        e->grade = g;
+        if (g >= 60) e->status = "completed";
+        cout << "Оценка выставлена.\n";
+    }
+
+    // ---------- 8. Средний балл по курсу ----------
+    void averageByCourse() {
+        int cid = readInt("ID курса: ");
+        if (!findCourse(cid)) { cout << "Курс не найден.\n"; return; }
+        double sum = 0; int cnt = 0;
+        for (auto& e : enrollments) {
+            if (e.courseId == cid && e.grade >= 0) { sum += e.grade; ++cnt; }
+        }
+        if (cnt == 0) cout << "Нет выставленных оценок по курсу.\n";
+        else cout << "Средний балл по курсу: " << fixed << setprecision(2) << sum / cnt
+            << " (оценок: " << cnt << ")\n";
+    }
+
+    // ---------- 9. Добавление модуля ----------
+    void addModule() {
+        int cid = readInt("ID курса: ");
+        Course* c = findCourse(cid);
+        if (!c) { cout << "Курс не найден.\n"; return; }
+        string name = readLine("Название модуля: ");
+        string desc = readLine("Описание: ");
+        Module m;
+        m.name = name;
+        m.description = desc;
+        m.orderNumber = (int)c->modules.size() + 1;
+        c->modules.push_back(m);
+        cout << "Модуль добавлен (порядковый номер " << m.orderNumber << ").\n";
+    }
+
+    // ---------- 10. Обновление прогресса ----------
+    void updateProgress() {
+        int sid = readInt("ID студента: ");
+        int cid = readInt("ID курса: ");
+        Enrollment* e = findEnrollment(sid, cid);
+        if (!e) { cout << "Запись не найдена.\n"; return; }
+        Course* c = findCourse(cid);
+        int total = c ? (int)c->modules.size() : 0;
+        int done = readInt("Пройдено модулей (всего " + to_string(total) + "): ");
+        if (done < 0) done = 0;
+        if (done > total) done = total;
+        e->completedModules = done;
+        if (total > 0 && done == total && e->grade >= 60) e->status = "completed";
+        cout << "Прогресс обновлён.\n";
+    }
+
+    // ---------- 11. Сертификат ----------
+    void issueCertificate() {
+        int sid = readInt("ID студента: ");
+        int cid = readInt("ID курса: ");
+        Enrollment* e = findEnrollment(sid, cid);
+        if (!e) { cout << "Запись не найдена.\n"; return; }
+        Course* c = findCourse(cid);
+        Student* s = findStudent(sid);
+        if (!c || !s) { cout << "Ошибка данных.\n"; return; }
+        int total = (int)c->modules.size();
+        if (e->status != "completed" || e->grade < 60 || e->completedModules < total) {
+            cout << "Сертификат недоступен: нужен статус completed, оценка >= 60 и все модули пройдены.\n";
+            return;
+        }
+        cout << "\n===== СЕРТИФИКАТ =====\n";
+        cout << "Студент: " << s->fullName << "\n";
+        cout << "Курс: " << c->title << "\n";
+        cout << "Оценка: " << e->grade << "\n";
+        cout << "Дата: " << currentDate() << "\n";
+        cout << "======================\n";
+    }
+
+    // ---------- 12. Списки ----------
+    void listStudents() {
+        cout << "\nСтуденты:\n";
+        if (students.empty()) { cout << "  (пусто)\n"; return; }
+        for (auto& s : students)
+            cout << "  ID=" << s.id << " | " << s.fullName << " | " << s.phone << " | " << s.email << "\n";
+    }
+
+    void listTeachers() {
+        cout << "\nПреподаватели:\n";
+        if (teachers.empty()) { cout << "  (пусто)\n"; return; }
+        for (auto& t : teachers)
+            cout << "  ID=" << t.id << " | " << t.fullName << " (" << t.specialization << ")\n";
+    }
+
+    // ---------- 13. Сохранение / загрузка ----------
+    void saveToFile(const string& filename) {
+        ofstream f(filename);
+        if (!f) { cout << "Не удалось открыть файл для записи.\n"; return; }
+
+        f << "TEACHERS\n";
+        for (auto& t : teachers)
+            f << t.id << "|" << t.fullName << "|" << t.specialization << "\n";
+
+        f << "COURSES\n";
+        for (auto& c : courses) {
+            f << "C|" << c.id << "|" << c.title << "|" << c.description << "|"
+                << c.durationHours << "|" << c.price << "|" << c.teacherId << "\n";
+            for (auto& m : c.modules)
+                f << "M|" << c.id << "|" << m.orderNumber << "|" << m.name << "|" << m.description << "\n";
+        }
+
+        f << "STUDENTS\n";
+        for (auto& s : students)
+            f << s.id << "|" << s.fullName << "|" << s.phone << "|" << s.email << "\n";
+
+        f << "ENROLLMENTS\n";
+        for (auto& e : enrollments)
+            f << e.id << "|" << e.studentId << "|" << e.courseId << "|"
+            << e.enrollmentDate << "|" << e.grade << "|" << e.status << "|"
+            << e.completedModules << "\n";
+
+        f.close();
+        cout << "Данные сохранены в " << filename << "\n";
+    }
+
+    void loadFromFile(const string& filename) {
+        ifstream f(filename);
+        if (!f) return;
+
+        string line, section;
+        while (getline(f, line)) {
+            if (line.empty()) continue;
+            if (line == "TEACHERS" || line == "COURSES" ||
+                line == "STUDENTS" || line == "ENROLLMENTS") {
+                section = line;
+                continue;
+            }
+
+            stringstream ss(line);
+            string token;
+            vector<string> parts;
+            while (getline(ss, token, '|')) parts.push_back(token);
+
+            if (section == "TEACHERS" && parts.size() == 3) {
+                Teacher t(stoi(parts[0]), parts[1], parts[2]);
+                teachers.push_back(t);
+                nextTeacherId = max(nextTeacherId, t.id + 1);
+            }
+            else if (section == "COURSES" && parts.size() == 7 && parts[0] == "C") {
+                Course c(stoi(parts[1]), parts[2], parts[3],
+                    stoi(parts[4]), stod(parts[5]), stoi(parts[6]));
+                courses.push_back(c);
+                nextCourseId = max(nextCourseId, c.id + 1);
+            }
+            else if (section == "COURSES" && parts.size() == 5 && parts[0] == "M") {
+                int cid = stoi(parts[1]);
+                Course* c = findCourse(cid);
+                if (c) {
+                    Module m;
+                    m.orderNumber = stoi(parts[2]);
+                    m.name = parts[3];
+                    m.description = parts[4];
+                    c->modules.push_back(m);
+                }
+            }
+            else if (section == "STUDENTS" && parts.size() == 4) {
+                Student s(stoi(parts[0]), parts[1], parts[2], parts[3]);
+                students.push_back(s);
+                nextStudentId = max(nextStudentId, s.id + 1);
+            }
+            else if (section == "ENROLLMENTS" && parts.size() == 7) {
+                Enrollment e(stoi(parts[0]), stoi(parts[1]), stoi(parts[2]), parts[3]);
+                e.grade = stod(parts[4]);
+                e.status = parts[5];
+                e.completedModules = stoi(parts[6]);
+                enrollments.push_back(e);
+                nextEnrollmentId = max(nextEnrollmentId, e.id + 1);
+            }
+        }
+        f.close();
+    }
+};
+
+// ================== МЕНЮ ==================
+
+void printMenu() {
+    cout << "\n========= СИСТЕМА УПРАВЛЕНИЯ ОНЛАЙН-КУРСАМИ =========\n";
+    cout << " 1. Добавить курс\n";
+    cout << " 2. Добавить студента\n";
+    cout << " 3. Добавить преподавателя\n";
+    cout << " 4. Записать студента на курс\n";
+    cout << " 5. Просмотр курсов (с фильтрацией)\n";
+    cout << " 6. Записи студента\n";
+    cout << " 7. Выставить оценку\n";
+    cout << " 8. Средний балл по курсу\n";
+    cout << " 9. Добавить модуль курса\n";
+    cout << "10. Обновить прогресс студента\n";
+    cout << "11. Выдать сертификат\n";
+    cout << "12. Список студентов\n";
+    cout << "13. Список преподавателей\n";
+    cout << "14. Сохранить данные\n";
+    cout << " 0. Выход\n";
+    cout << "======================================================\n";
+}
+
+int main() {
+    // Безопасная установка локали: пробуем русскую, иначе оставляем системную
+    try {
+        locale::global(locale(""));
+    }
+    catch (...) {
+        // игнорируем
+    }
+    setlocale(LC_ALL, "");
+
+    CourseManager mgr;
+    mgr.loadFromFile("courses_data.txt");
+
+    int choice = -1;
+    do {
+        printMenu();
+        cout << "Выбор: ";
+        if (!(cin >> choice)) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Неверный ввод.\n";
+            continue;
+        }
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+        switch (choice) {
+        case 1:  mgr.addCourse(); break;
+        case 2:  mgr.addStudent(); break;
+        case 3:  mgr.addTeacher(); break;
+        case 4:  mgr.enrollStudent(); break;
+        case 5:  mgr.listCourses(); break;
+        case 6:  mgr.studentEnrollments(); break;
+        case 7:  mgr.setGrade(); break;
+        case 8:  mgr.averageByCourse(); break;
+        case 9:  mgr.addModule(); break;
+        case 10: mgr.updateProgress(); break;
+        case 11: mgr.issueCertificate(); break;
+        case 12: mgr.listStudents(); break;
+        case 13: mgr.listTeachers(); break;
+        case 14: mgr.saveToFile("courses_data.txt"); break;
+        case 0:
+            mgr.saveToFile("courses_data.txt");
+            cout << "Выход. До свидания!\n";
+            break;
+        default:
+            cout << "Неверный пункт меню.\n";
+        }
+    } while (choice != 0);
+
+    return 0;
+}
